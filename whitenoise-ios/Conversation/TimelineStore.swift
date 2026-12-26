@@ -1493,16 +1493,20 @@ final class TimelineStore {
 
         let next = orderedVisibleRows()
         let markdownTiming = timings.begin()
+        let previousEmojiMediaRevision = mediaProjections.customEmojiRevision
+        var changedMarkdownRows: [TimelineItem] = []
         let markdownChanged = markdownProjections.rebuild(
             for: next,
             onlyRowsWithMentions: false,
-            resolver: mentionDisplayNameResolver
+            resolver: mentionDisplayNameResolver,
+            onRowChanged: { changedMarkdownRows.append($0) }
         )
         timings.record(.markdownRebuild, markdownTiming)
         let mediaTiming = timings.begin()
         let mediaChanged = mediaProjections.rebuild(for: next)
         timings.record(.mediaRebuild, mediaTiming)
-        if markdownChanged, !mediaChanged, next.contains(where: { !mediaProjections.customEmojiCandidates(for: $0).isEmpty }) {
+        if mediaProjections.customEmojiRevision == previousEmojiMediaRevision,
+           changedMarkdownRows.contains(where: { !mediaProjections.customEmojiCandidates(for: $0).isEmpty }) {
             editedCustomEmojiRevision &+= 1
         }
         agentEventProjections.prune(keeping: Set(next.map(\.id)))
